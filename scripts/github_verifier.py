@@ -4,6 +4,7 @@ Counts on a profile include other repositories and activities. Keep the API
 fields local to the audit directory. Only count/level are public page data.
 Python 3.9+, curl and GitHub CLI. This module performs read operations only.
 """
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 import json
@@ -216,10 +217,17 @@ def fetch_years(username, cutoffs):
     viewer = _graphql("query { viewer { login " + " ".join(fields) + " } }")["viewer"]
     if viewer["login"].lower() != username.lower():
         raise ValueError("The active GitHub account differs from the selected user")
-    return {
-        year: combine(_public_html(username, year), viewer[f"y{year}"]["contributionCalendar"], year, until)
-        for year, until in sorted(cutoffs.items())
-    }
+    def one(item):
+        year, until = item
+        html = _public_html(username, year)
+        return year, combine(html, viewer[f"y{year}"]["contributionCalendar"], year, until)
+
+    windows = sorted(cutoffs.items())
+    if len(windows) == 1:
+        return dict([one(windows[0])])
+    # Bounded concurrency for independent, read-only public calendar requests.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(one, windows))
 
 
 def fetch_year(username, year, until):

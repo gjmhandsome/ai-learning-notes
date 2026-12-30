@@ -16,7 +16,14 @@
 | 2022-03-04 | [Training language models to follow instructions with human feedback](https://arxiv.org/abs/2203.02155) | 指令与偏好 |
 | 2022-07-26 | [Classifier-Free Diffusion Guidance](https://arxiv.org/abs/2207.12598) | 引导与条件差分 |
 | 2022-08-22 | [Stable Diffusion 公开发布](https://stability.ai/news-updates/stable-diffusion-public-release) | 从 9 月开始讨论推理 |
+| 2022-10-06 | [ReAct](https://arxiv.org/abs/2210.03629) | 推理步骤、动作与环境反馈 |
 | 2022-11-30 | [Introducing ChatGPT](https://openai.com/index/chatgpt/) | 从 12 月开始讨论多轮对话 |
+| 2022-12-20 | [HyDE](https://arxiv.org/abs/2212.10496) | 假设文档与检索表示 |
 | 2023-05-23 | [QLoRA](https://arxiv.org/abs/2305.14314) | 量化与低秩更新 |
+| 2023-09-12 | [PagedAttention](https://arxiv.org/abs/2309.06180) | 推理缓存与分页管理 |
 | 2024-01-17 | [LangGraph 发布说明](https://www.langchain.com/blog/langgraph) | 循环、状态与分支 |
 | 2024-11-25 | [Model Context Protocol 发布说明](https://www.anthropic.com/news/model-context-protocol) | 从 12 月开始讨论协议 |
+
+## 协议与工程实践
+
+2024 年 12 月和 2025 年初的 MCP 练习使用 2024-11-05 版规范。阅读时可对照[初始化和版本协商](https://modelcontextprotocol.io/specification/2024-11-05/basic/lifecycle)、[工具](https://modelcontextprotocol.io/specification/2024-11-05/server/tools)、[资源](https://modelcontextprotocol.io/specification/2024-11-05/server/resources)及[提示模板](https://modelcontextprotocol.io/specification/2024-11-05/server/prompts)。练习只模拟其中的局部规则。

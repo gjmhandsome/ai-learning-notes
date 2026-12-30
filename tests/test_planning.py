@@ -42,15 +42,18 @@ class Planning(unittest.TestCase):
         month_plan.cache_clear()
         self.assertEqual(previous, {day:level(day) for day in previous})
         self.assertEqual(len(previous), 9*365+2)
-        self.assertEqual(Counter(previous.values()), {0:1625, 1:484, 2:494, 3:430, 4:254})
+        self.assertEqual(Counter(previous.values()), {0:2070, 1:359, 2:369, 3:302, 4:187})
 
     def test_syllabus_range_and_pilot(self):
         for year, targets in PUBLIC_BUDGET.items():
             size = (date(year+1,1,1)-date(year,1,1)).days
-            self.assertTrue(.45 <= sum(targets)/size <= .6)
+            lo, hi = (.45,.60) if year < 2022 else (.20,.40)
+            self.assertTrue(lo <= sum(targets)/size <= hi)
         self.assertEqual([level(d) for d in dates(config.PILOT_START,config.PILOT_END)], [1,3,2,4,1,2,3])
         self.assertTrue(all(level(d)==0 for d in ORIGINAL))
         self.assertEqual(level(date(2026,12,31)),0)
+        for year in (2020,2024):
+            self.assertGreater(level(date(year,2,29)),0)
 
     def test_dry_run_uses_no_git(self):
         with patch("scripts.main.archiver", side_effect=AssertionError), patch("builtins.print"):

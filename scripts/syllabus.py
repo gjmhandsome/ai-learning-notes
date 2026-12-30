@@ -19,11 +19,11 @@ PUBLIC_BUDGET = {
     2019: (14, 12, 17, 16, 13, 16, 19, 15, 13, 17, 12, 11),
     2020: (15, 13, 18, 12, 15, 19, 14, 17, 20, 18, 16, 15),
     2021: (13, 11, 16, 17, 15, 12, 17, 18, 16, 15, 12, 16),
-    2022: (13, 12, 15, 18, 17, 16, 14, 19, 20, 17, 13, 18),
-    2023: (17, 13, 17, 18, 19, 20, 16, 17, 18, 20, 16, 19),
-    2024: (18, 16, 16, 17, 13, 16, 19, 14, 19, 18, 15, 20),
-    2025: (16, 14, 17, 18, 15, 15, 16, 11, 19, 18, 14, 12),
-    2026: (17, 15, 21, 18, 16, 19, 15, 18, 16, 20, 19, 18),
+    2022: ( 6,  5,  7,  8,  8,  6,  5,  9, 10, 11,  5,  8),
+    2023: (10,  7, 10,  9, 13, 16, 12, 10,  8, 13,  9, 14),
+    2024: (10,  9,  8, 11,  6,  8, 11,  7, 12, 10,  7, 12),
+    2025: ( 8,  7,  8, 10,  9,  7, 10,  6, 11, 10,  6,  7),
+    2026: (10,  9, 13, 11,  9, 12,  8, 10,  9, 11, 13, 11),
 }
 
 with Path(__file__).with_name("original-days.csv").open(encoding="utf-8") as _source:
@@ -58,7 +58,8 @@ def selected_month(year, month):
     candidates = [start.replace(day=i) for i in range(1,last.day+1)]
     existing = set(candidates).intersection(ORIGINAL)
     size = PUBLIC_BUDGET[year][month-1] - len(existing)
-    required = {d: units(d) for d in candidates if d <= PILOT_END}
+    required = {d: units(d) for d in candidates
+                if d not in existing and (d <= PILOT_END or (d.month,d.day) == (2,29))}
     buckets = [[d for d in candidates if d not in existing and units(d)==i] for i in range(1,5)]
     fixed = [list(required.values()).count(i) for i in range(1,5)]
     counts = _allocation(size, fixed, list(map(len,buckets)), month)

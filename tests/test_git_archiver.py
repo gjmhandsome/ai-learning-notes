@@ -136,3 +136,22 @@ class ArchiverTests(unittest.TestCase):
             self.assertEqual(self.writer.push(), sha)
             self.assertEqual(self.writer.push(), sha)
         self.assertEqual(self.writer.remote_head(), sha)
+
+    def test_uncertain_push_probes_before_resending(self):
+        head = "a" * 40
+        lost = subprocess.TimeoutExpired("git push", 30)
+        with patch("subprocess.run", side_effect=lost) as request:
+            with patch.object(self.writer, "remote_head", return_value=head) as check:
+                self.writer._git("push", "origin", f"{head}:refs/heads/main",
+                                 network=True, expected_push=head)
+            request.assert_called_once()
+            check.assert_called_once()
+
+    def test_no_retry_when_remote_read_fails(self):
+        lost = subprocess.TimeoutExpired("git push", 30)
+        with patch("subprocess.run", side_effect=lost) as request:
+            with patch.object(self.writer, "remote_head", side_effect=RuntimeError("offline")):
+                with self.assertRaisesRegex(RuntimeError, "offline"):
+                    self.writer._git("push", "origin", "HEAD:refs/heads/main",
+                                     network=True, expected_push="b" * 40)
+            request.assert_called_once()

@@ -8,9 +8,22 @@ from unittest.mock import patch
 from scripts.contribution_planner import course
 from scripts.lessons.course import units
 from scripts.lessons.lab import Example, select
+from scripts.syllabus import selected_month
+from scripts.workbook import materialize
 
 
 class WorkbookTests(unittest.TestCase):
+    def test_selected_lessons_are_unique_and_complete(self):
+        days = {d: count for year in range(2018, 2022)
+                for month in range(1, 13)
+                for d, count in selected_month(year, month).items()}
+        rows = materialize(list(days))
+        self.assertEqual([(r.day, r.part) for r in rows],
+                         [(d, part) for d, n in days.items() for part in range(1, n+1)])
+        self.assertEqual(len({r.title for r in rows}), len(rows))
+        self.assertEqual(len({r.path for r in rows}), 48)
+        self.assertEqual(sum(r.text.startswith("# ") for r in rows), 48)
+
     def test_original_day_to_exercise_mapping(self):
         # Capture both the date and the text. Merely counting sections would
         # miss an accidental shift when the set of published dates changes.
@@ -22,7 +35,9 @@ class WorkbookTests(unittest.TestCase):
             for month in range(1, last + 1):
                 for d in range(1, 1 + calendar.monthrange(year, month)[1]):
                     day = date(year, month, d)
-                    for title, body in course(day).sections(day, units(day)):
+                    original = (course(day).sections(day, units(day)) if year == 2018 else
+                                select(day, units(day),course(day).problems(year,month)))
+                    for title, body in original:
                         fingerprint.update(str(day).encode() + title.encode() + body.encode())
             self.assertEqual(fingerprint.hexdigest(), expected)
 

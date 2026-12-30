@@ -4,6 +4,7 @@ from importlib import import_module
 
 from scripts.lessons.course import units
 from scripts.lessons.lab import select
+from scripts.syllabus import selected_month
 
 SUBJECTS = {
     2022: (
@@ -53,5 +54,49 @@ def problems(year, month):
     return module.MONTHS[month - 1]
 
 
+@lru_cache(maxsize=24)
+def grouped(year, month):
+    """Keep the existing 2022–23 problems in order while grouping adjacent worked examples.
+
+    Find balanced, nonempty groups. Breaking between two unrelated case setups is
+    preferred over splitting the steps of a single question.
+    """
+    pool = problems(year,month)
+    total = sum(selected_month(year,month).values())
+    length = len(pool)
+    if length < total:
+        raise ValueError("A study section needs at least one exercise")
+    # Cost is an integer, so ties and the resulting published boundaries are reproducible.
+    max_width = (length + total-1)//total + 2
+    previous = {0:(0,())}
+    for slot in range(1,total+1):
+        states = {}
+        for begin,(value,breaks) in previous.items():
+            for end in range(begin+1, min(length-(total-slot),begin+max_width)+1):
+                penalty = ((end-begin)*total-length)**2
+                if end < length and pool[end-1].setup==pool[end].setup:
+                    penalty += 2*total**2
+                candidate = value+penalty, breaks+(end,)
+                if end not in states or candidate < states[end]:
+                    states[end] = candidate
+        previous = states
+    cuts = previous[length][1]
+    output = []
+    for begin,end in zip((0,)+cuts,cuts):
+        items = pool[begin:end]
+        title,body = items[0].render()
+        for ex in items[1:]:
+            name,text = ex.render()
+            body += f"\n\n#### {name}\n\n{text}"
+        output.append((title,body))
+    return tuple(output)
+
+
 def sections(day, level):
+    if day.year in (2022,2023):
+        plan = selected_month(day.year,day.month)
+        if plan.get(day) != level or not level:
+            raise ValueError(f"Unexpected topic date: {day}")
+        offset = sum(n for d,n in plan.items() if d < day)
+        return list(grouped(day.year,day.month)[offset:offset+level])
     return select(day, level, problems(day.year, day.month))

@@ -68,14 +68,17 @@ class Archiver:
         self._checked = False
         self._online = False
 
-    def _run(self, *args, stdin=None, network=False):
+    def _run(self, *args, stdin=None, network=False, expected_push=None):
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(LC_ALL="C", TZ="Asia/Shanghai", GIT_TERMINAL_PROMPT="0", GH_HOST="github.com")
+        if network:
+            # Small monthly packs should not leave an interrupted batch blocked for minutes.
+            env.update(GIT_HTTP_LOW_SPEED_LIMIT="1", GIT_HTTP_LOW_SPEED_TIME="20")
         for attempt in range(5 if network else 1):
             try:
                 result = subprocess.run(args, cwd=self.root, env=env, input=stdin,
                                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                        timeout=120 if network else 60)
+                                        timeout=30 if network else 60)
                 if result.returncode == 0:
                     return result.stdout.decode("utf-8")
                 if not network:
@@ -87,6 +90,16 @@ class Archiver:
             except subprocess.TimeoutExpired:
                 if not network:
                     raise
+            if expected_push:
+                # A dropped response may hide a successful write. Never retry it blindly.
+                observed = self.remote_head()
+                if observed == expected_push:
+                    return ""
+                if observed:
+                    self._git("merge-base", "--is-ancestor", observed, expected_push)
+                elif self._git("for-each-ref", "--format=%(objectname)",
+                               f"refs/remotes/origin/{self.branch}").strip():
+                    raise RuntimeError("Remote branch disappeared during push")
             if attempt < 4:
                 time.sleep(2 ** attempt)
         # Keep credential-helper diagnostics out of public progress files.
@@ -306,7 +319,7 @@ class Archiver:
             if self.journal.exists():
                 self._recover({})
             self._git("push", "--porcelain", "--no-follow-tags", "origin",
-                      f"{head}:refs/heads/{self.branch}", network=True)
+                      f"{head}:refs/heads/{self.branch}", network=True, expected_push=head)
             if self.remote_head() != head:
                 raise RuntimeError("Remote branch does not match the pushed commit")
             return head
