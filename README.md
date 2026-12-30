@@ -4,10 +4,9 @@
 
 > **回顾性知识归档**　实际整理始于 2026 年 12 月。讲义日期与 Git Author Date 表示归档主题日，Git Committer Date 记录真实整理时间。部分主题日早于账号注册，不能据此推断当时的个人经历或连续学习时长。
 
-[公开日历与验收报告](docs/PROJECT-STATUS.md) · [年度热力图](docs/calendar/README.md) · [技术时间线](docs/READING.md) · [复查与续跑](docs/NEXT-STEPS.md)
-
 ## 从一个问题开始
 
+- [工具完成的顺序变了，测试就应该失败吗？](notes/2026/11.md#2026-11-08) 先比较动作顺序和次数，再用 [AgentLab 的 100 次本地实验](https://github.com/gjmhandsome/agentlab/tree/main/experiments/trace-order)检查审批前必须完成的两项任务。
 - [怎样检查反向传播的梯度？](notes/2019/03.md) 从前向缓存算到参数导数，再用数值差分做对照。
 - [切分长文档要保留多少重叠？](notes/2023/05.md) 比较滑动步幅、覆盖范围和索引开销。
 - [推理缓存要分配多少物理页？](notes/2026/03.md) 计算页数、末页浪费和可复用空间。
@@ -91,6 +90,8 @@
 **2018 年补充练习**　[1 月](notes/practice/2018-01.md) · [2 月](notes/practice/2018-02.md) · [3 月](notes/practice/2018-03.md) · [4 月](notes/practice/2018-04.md) · [5 月](notes/practice/2018-05.md)
 
 ## 复核归档
+
+[技术时间线](docs/READING.md) · [公开日历与验收报告](docs/PROJECT-STATUS.md) · [年度热力图](docs/calendar/README.md) · [复查与续跑](docs/NEXT-STEPS.md)
 
 使用 Python 3.9 或更高版本，可在仓库根目录离线检查公开快照和练习来源。
 
