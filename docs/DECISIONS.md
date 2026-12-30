@@ -6,4 +6,12 @@
 - [GitHub 对提交归属和时间的说明](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference)区分作者和提交者日期。使用账号的 noreply 地址、独立公开仓库和默认分支。
 - 公开个人页逐日格子用于验收。账号自己的 API 视图有时还包含私有活动，只用来交叉核查。首次发布的试验区间为 2018-01-01 至 01-07，早于账号注册日 2018-06-14。单凭存在日期格无法确定它会被计入。
 - 绿色等级采自 GitHub 的公开日历。每天的小节数量只是计划值，GitHub 可以重算颜色。保留已有贡献，不通过空提交、重复内容或额外互动调节颜色。
-- 远端仅做正常快进推送。遇到不符的文件、身份、分支或历史即停止，不替换已有工作。凭证由本地 Git 和 GitHub CLI 管理。
+- 日常批次仅做正常快进推送。遇到不符的文件、身份、分支或历史即停止，不替换已有工作。凭证由本地 Git 和 GitHub CLI 管理。
+
+## 选题范围与首次修订
+
+试验完成后，编排范围调整为按专题挑选日期。年度公开活跃天数含早已有贡献的日期，目标约占全年 45%–60%。[基线清单](../scripts/original-days.csv)只记录归档开始前访客可见的非零日期及计数，避免在旧项目的活跃日重复分配专题。2026-12-30 的公开抓取已包括本次新建仓库的事件。日历中保留的空白不算漏项。
+
+已发布的第一版包含 2018 年前五个月的 340 个小节。先完整备份并实测恢复，再经授权把主分支按新选题范围重排一次。保留首周原提交，复核远端版本后用指定旧 SHA 的 `--force-with-lease` 完成一次性更新。前五个月的 171 节仍有主题日期，余下 169 节移入[补充练习](../notes/practice/)。常规工具只做快进推送。
+
+[GitHub 关于历史重写后旧计数的说明](https://docs.github.com/en/account-and-profile/how-tos/contribution-settings/troubleshooting-missing-contributions#contribution-counts-are-stale-after-rewriting-history)解释了主分支和日历可能不同步的情况。验收会复查所有旧日期和现有日期。每个实际整理日的工程提交另列，保留真实作者和提交者日期。

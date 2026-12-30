@@ -48,10 +48,13 @@ STATUS = ROOT / "progress.json"
 
 
 def initial():
+    from scripts.calendar_generator import dates
+    from scripts.contribution_planner import active
+    target_days = len(active(dates()))
     return {
         "stage": "pilot_preparation", "start_date": str(START_DATE), "end_date": str(END_DATE),
         "timezone": "Asia/Shanghai", "current_year": 2018, "current_month": 1,
-        "last_completed_date": None, "completed_days": 0, "remaining_days": (END_DATE - START_DATE).days + 1,
+        "last_completed_date": None, "completed_days": 0, "target_archive_days": target_days, "remaining_days": target_days,
         "archive_commits": 0, "pushed_archive_commits": 0, "github_verified_days": 0,
         "public_display_days_verified": 0, "pending_dates": [], "failed_tasks": [],
         "last_successful_checkpoint": None, "next_action": "Verify the first week on the public profile",

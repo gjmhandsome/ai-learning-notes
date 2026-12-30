@@ -3,11 +3,12 @@ from collections import Counter
 from datetime import date, datetime
 import csv
 import io
-from pathlib import Path
+import subprocess
 
 from scripts import config as cfg
 from scripts.checkpoint import load, save, timestamp, write_text
 from scripts.contribution_planner import level
+from scripts.syllabus import ORIGINAL
 
 
 def audit_year(year, through, records, head, *, pilot=False, verify_remote=True):
@@ -16,7 +17,7 @@ def audit_year(year, through, records, head, *, pilot=False, verify_remote=True)
     if not rows:
         raise ValueError(f"No repository commits for {year}")
     expected = {r["sha"]: r["day"] for r in rows}
-    location = cfg.AUDIT / ("pilot" if pilot else "years")
+    location = cfg.AUDIT / ("pilot" if pilot else "years-v2")
     if verify_remote:
         evidence = verify_commits(cfg.GITHUB_USERNAME, cfg.REPOSITORY, expected, cfg.DEFAULT_BRANCH, head)
         if expected.keys() != evidence.keys():
@@ -35,11 +36,65 @@ def audit_year(year, through, records, head, *, pilot=False, verify_remote=True)
     actual = fetch_year(cfg.GITHUB_USERNAME, year, through)
     repo_days = fetch_repo_days(cfg.GITHUB_USERNAME, cfg.REPOSITORY, year, through)
     base = load(cfg.AUDIT / "baseline" / f"{year}.json", {})
+    for key in actual:
+        base.setdefault(key, {"count":ORIGINAL.get(date.fromisoformat(key),0)})
     counts = Counter(r["day"] for r in rows)
-    result = assess(actual, repo_days, base, counts)
+    extra = maintenance(head, records)
+    result = summarize_window(actual,repo_days,base,counts,extra)
     result.update(checked_at=timestamp(), branch_head=head, remote_commits=len(evidence),
                   through=str(through), first_sha=rows[0]["sha"], last_sha=rows[-1]["sha"])
     save(location / f"{year}.json", result)
+    return result
+
+
+def maintenance(head, records):
+    """Account separately for ordinary material published on actual author dates."""
+    ledger = {r["sha"] for r in records}
+    raw = subprocess.run(["git","log","--format=%H %aI %ae",head,"--"],
+                         cwd=cfg.ROOT, text=True, capture_output=True, check=True).stdout
+    result = Counter()
+    for line in raw.splitlines():
+        sha, at, email = line.split(" ", 2)
+        if sha not in ledger and email == cfg.GIT_AUTHOR_EMAIL:
+            result[at[:10]] += 1
+    return result
+
+
+def summarize_window(actual, repo, base, counts, ordinary):
+    """Audit every calendar cell, including the dates taken out of the first edition."""
+    result = assess(actual, repo, base, counts)
+    errors = {name:[] for name in ("unexpected_repo_dates","unexpected_public_dates",
+                                  "lost_baseline_dates","stale_first_edition","missing_maintenance")}
+    for key, cell in actual.items():
+        expected = counts.get(key,0)
+        other = ordinary.get(key,0)
+        prior = base.get(key,{}).get("count",0)
+        baseline_api = base.get(key,{}).get("api_count",0)
+        if not expected:
+            result["days"][key] = {**cell, "repo":repo[key], "archive":0,
+                                    "before":prior, "credited":False, "displayed":False}
+        result["days"][key]["maintenance"] = other
+        if repo[key] != expected + other:
+            errors["unexpected_repo_dates"].append(key)
+        if not expected and not prior and not other and cell["count"]:
+            errors["unexpected_public_dates"].append(key)
+        if prior and cell["count"] < prior:
+            errors["lost_baseline_dates"].append(key)
+        if other and (cell["count"] < prior + other + expected
+                      or cell["api_count"] < baseline_api + other + expected):
+            errors["missing_maintenance"].append(key)
+        # The first five months had no earlier contributions in either view.
+        if "2018-01-01" <= key <= "2018-05-31" and (
+            cell["count"] != prior + expected or cell["api_count"] != baseline_api + expected
+            or repo[key] != expected
+        ):
+            errors["stale_first_edition"].append(key)
+    result.update(errors)
+    result["days"] = dict(sorted(result["days"].items()))
+    palette = Counter(cell["level"] for cell in actual.values())
+    result["colors"] = [palette[i] for i in range(5)]
+    result["public_active"] = len(actual)-palette[0]
+    result["pending"] = sorted(set(result["pending"]).union(*errors.values()))
     return result
 
 
@@ -92,7 +147,7 @@ def export_public(year, result, root=None):
     data = io.StringIO()
     writer = csv.writer(data, lineterminator="\n")
     # No viewer-only activity, API counts, or unrelated repository details in the export.
-    fields = ("date", "before", "archive", "repo", "count", "level", "credited", "displayed")
+    fields = ("date", "before", "archive", "maintenance", "repo", "count", "level", "credited", "displayed")
     writer.writerow(fields)
     for key, cell in days.items():
         writer.writerow([key, *[cell[f] for f in fields[1:]]])

@@ -5,8 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-from scripts.calendar_generator import dates
-from scripts.contribution_planner import course, level
+from scripts.contribution_planner import course, first_topic, level
 
 
 @dataclass(frozen=True)
@@ -29,12 +28,14 @@ def filename(day):
 
 def render(day):
     n = level(day)
+    if not n:
+        return
     provider = course(day)
     parts = provider.sections(day, n)
     if len(parts) != n:
         raise ValueError(f"Planned {n} sections for {day}, received {len(parts)}")
     intro = ""
-    if day.day == 1:
+    if first_topic(day):
         intro = (f"# {day:%Y-%m} · {provider.topic(day)}\n\n"
                  "[返回目录](../../README.md) · [回顾性归档说明](../../docs/DECISIONS.md)\n\n"
                  "日期为主题日，实际整理时间见各次提交的 Committer Date。\n\n")
@@ -62,7 +63,7 @@ def materialize(batch):
     return output
 
 
-def check_prefix(root: Path, records, groups):
+def check_prefix(root: Path, records, groups, pending_write=None):
     """Refuse unexpected or missing changes, including edits to the archived text."""
     rendered, committed, seen, offset = {}, set(), set(), 0
     for group in groups:
@@ -83,6 +84,7 @@ def check_prefix(root: Path, records, groups):
         raise ValueError("Archive is ahead of the requested interval or has conflicting records")
     for path, text in rendered.items():
         file = root / path
-        if file.is_symlink() or not file.is_file() or file.read_bytes() != text.encode():
+        if (file.is_symlink() or not file.is_file() or
+                file.read_bytes() != text.encode() and not (pending_write and pending_write(path, text))):
             raise ValueError(f"Archived file differs from its recorded content: {path}")
     return rendered, committed
